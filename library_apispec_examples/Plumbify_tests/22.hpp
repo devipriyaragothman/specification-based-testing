@@ -1,0 +1,66 @@
+#pragma once
+#include <string>
+#include <iostream>
+#include <cassert>
+#include <memory>
+#include "../../ast.hpp"
+#include "../../algo.hpp"
+
+// Test string 22:
+// AuthLoginOK(Manager), AutoAssignComplaintsOK, ViewAllComplaintsOK(Manager)
+
+class plumbify_example22 {
+public:
+    static void build(std::vector<std::unique_ptr<API>> &apis, SymbolTable &root) {
+        // -------- AuthLoginOK(Manager) --------
+        std::vector<std::unique_ptr<Expr>> pre1_args;
+        pre1_args.push_back(std::make_unique<Var>("email"));
+        auto pre1 = std::make_unique<FuncCall>("in", std::move(pre1_args));
+
+        std::vector<std::unique_ptr<Expr>> call1_args;
+        call1_args.push_back(std::make_unique<Var>("email"));
+        call1_args.push_back(std::make_unique<Var>("password"));
+        auto call1 = std::make_unique<APIcall>(
+            std::make_unique<FuncCall>("authLogin", std::move(call1_args)),
+            Response(HTTPResponseCode::OK_200, nullptr)
+        );
+
+        std::vector<std::unique_ptr<Expr>> post1_args;
+        post1_args.push_back(std::make_unique<Var>("email"));
+        auto post1 = std::make_unique<FuncCall>("authenticated", std::move(post1_args));
+        apis.push_back(std::make_unique<API>(std::move(pre1), std::move(call1),
+                     Response(HTTPResponseCode::OK_200, std::move(post1))));
+
+        // -------- AutoAssignComplaintsOK --------
+        auto call2 = std::make_unique<APIcall>(
+            std::make_unique<FuncCall>("autoAssignComplaints", std::vector<std::unique_ptr<Expr>>{}),
+            Response(HTTPResponseCode::OK_200, nullptr)
+        );
+
+        auto post2 = std::make_unique<FuncCall>("complaints_auto_assigned", std::vector<std::unique_ptr<Expr>>{});
+        apis.push_back(std::make_unique<API>(nullptr, std::move(call2),
+                     Response(HTTPResponseCode::OK_200, std::move(post2))));
+
+        // -------- ViewAllComplaintsOK(Manager) --------
+        std::vector<std::unique_ptr<Expr>> token_args3;
+        token_args3.push_back(std::make_unique<Var>("email"));
+        std::vector<std::unique_ptr<Expr>> pre3_args;
+        pre3_args.push_back(std::make_unique<FuncCall>("token_present", std::move(token_args3)));
+        auto pre3 = std::make_unique<FuncCall>("and", std::move(pre3_args));
+
+        auto call3 = std::make_unique<APIcall>(
+            std::make_unique<FuncCall>("viewAllComplaints", std::vector<std::unique_ptr<Expr>>{}),
+            Response(HTTPResponseCode::OK_200, nullptr)
+        );
+
+        auto post3 = std::make_unique<FuncCall>("result_is_all_complaints", std::vector<std::unique_ptr<Expr>>{});
+        apis.push_back(std::make_unique<API>(std::move(pre3), std::move(call3),
+                     Response(HTTPResponseCode::OK_200, std::move(post3))));
+
+        // -------- Symbol Table --------
+        SymbolTable *sym = new SymbolTable();
+        sym->symtable.insert(Var("email"));
+        sym->symtable.insert(Var("password"));
+        root.children.push_back(sym);
+    }
+};

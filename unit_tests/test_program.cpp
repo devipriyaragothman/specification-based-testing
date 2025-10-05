@@ -1,3 +1,4 @@
+#include "Pesu_foods/2.hpp"
 #include <cassert>
 #include <iostream>
 #include "../ast.hpp"
@@ -18,7 +19,6 @@ int main() {
         auto userDecl = make_unique<Decl>("username", stringType->clone());
         decls.push_back(move(userDecl));
     }
-
     // Declare variable: string password;
     {
         auto stringType = make_unique<TypeConst>("string");
